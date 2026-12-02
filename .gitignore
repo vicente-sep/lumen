@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+*.pt
+*.lumen-cache/
+*.jpg
+*.jpeg
+*.png
+*.tif
+!docs/*.jpg
+!docs/*.png

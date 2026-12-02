@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "global": {
+    "contrast": 6,
+    "vibrance": 10
+  },
+  "layers": [
+    {
+      "name": "Tórtola",
+      "components": [
+        {
+          "kind": "subject",
+          "params": {
+            "pos": [
+              [
+                0.4844,
+                0.5185
+              ],
+              [
+                0.5365,
+                0.4722
+              ]
+            ],
+            "neg": [
+              [
+                0.5156,
+                0.5815
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "brush",
+          "params": {
+            "strokes": [
+              {
+                "points": [
+                  [
+                    0.4609,
+                    0.613
+                  ],
+                  [
+                    0.4922,
+                    0.612
+                  ],
+                  [
+                    0.5182,
+                    0.6065
+                  ]
+                ],
+                "size": 0.0075,
+                "feather": 60
+              }
+            ]
+          }
+        }
+      ],
+      "adjustments": {
+        "exposure": 1.1,
+        "shadows": 40,
+        "clarity": 30,
+        "sharpness": 40,
+        "temperature": 10,
+        "vibrance": 15
+      }
+    },
+    {
+      "name": "Fondo",
+      "invert": true,
+      "components": [
+        {
+          "kind": "subject",
+          "params": {
+            "pos": [
+              [
+                0.4844,
+                0.5185
+              ],
+              [
+                0.5365,
+                0.4722
+              ]
+            ],
+            "neg": [
+              [
+                0.5156,
+                0.5815
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "brush",
+          "params": {
+            "strokes": [
+              {
+                "points": [
+                  [
+                    0.4609,
+                    0.613
+                  ],
+                  [
+                    0.4922,
+                    0.612
+                  ],
+                  [
+                    0.5182,
+                    0.6065
+                  ]
+                ],
+                "size": 0.0075,
+                "feather": 60
+              }
+            ]
+          }
+        }
+      ],
+      "adjustments": {
+        "exposure": -0.2,
+        "saturation": -5,
+        "clarity": -10
+      }
+    },
+    {
+      "name": "Viñeta hacia la tórtola",
+      "invert": true,
+      "components": [
+        {
+          "kind": "radial",
+          "params": {
+            "cx": 0.49,
+            "cy": 0.53,
+            "rx": 0.42,
+            "ry": 0.55,
+            "feather": 85
+          }
+        }
+      ],
+      "adjustments": {
+        "exposure": -0.3
+      }
+    }
+  ],
+  "crop": [
+    0.21,
+    0.25,
+    0.77,
+    0.815
+  ]
+}
