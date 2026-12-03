@@ -28,3 +28,7 @@ packages = ["lumen", "lumen.ui"]
 
 [tool.setuptools.package-data]
 "lumen.ui" = ["fonts/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
