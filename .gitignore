@@ -14,3 +14,4 @@ dist/
 *.tif
 !docs/*
 !packaging/*
+.pytest_cache/
