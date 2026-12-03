@@ -1,6 +1,6 @@
 [project]
 name = "lumen"
-version = "0.1.0"
+version = "0.2.0"
 description = "Editor de fotos no destructivo con máscaras IA, radiales y pincel (alternativa personal a Lightroom)"
 requires-python = ">=3.10"
 dependencies = [
@@ -8,12 +8,13 @@ dependencies = [
   "opencv-python-headless",
   "pillow",
   "rawpy",
-  "PySide6",
-  "ultralytics",   # Segment Anything (MobileSAM) para máscaras de sujeto
+  "onnxruntime",   # MobileSAM (máscaras de sujeto con IA)
+  "PySide6-Essentials",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pyinstaller"]
+export-models = ["ultralytics", "onnx", "onnxscript"]
 
 [project.scripts]
 lumen = "lumen.cli:main"
@@ -23,4 +24,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["lumen"]
+packages = ["lumen", "lumen.ui"]
+
+[tool.setuptools.package-data]
+"lumen.ui" = ["fonts/*"]

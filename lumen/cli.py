@@ -9,7 +9,7 @@ import numpy as np
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="lumen", description="Editor de fotos no destructivo con máscaras")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd")
 
     r = sub.add_parser("render", help="Aplica una edición y exporta")
     r.add_argument("photo")
@@ -26,8 +26,10 @@ def main(argv=None):
     g.add_argument("photo", nargs="?")
 
     a = ap.parse_args(argv)
+    if a.cmd is None:
+        a.cmd, a.photo = "gui", None
     if a.cmd == "gui":
-        from .gui import run
+        from .ui.app import run
 
         return run(a.photo)
 
@@ -39,7 +41,7 @@ def main(argv=None):
     img = io.load(a.photo, getattr(a, "max_side", None))
 
     if a.cmd == "render":
-        io.save(edit.apply_crop(edit.render(img, cache)), a.out)
+        io.save(edit.render(img, cache), a.out)
         print(f"Exportado: {a.out}")
     elif a.cmd == "mask":
         import cv2

@@ -2,11 +2,15 @@ __pycache__/
 *.pyc
 .venv/
 *.egg-info/
+build/
+dist/
 *.pt
 *.lumen-cache/
+*.lumen.json
+!examples/*.lumen.json
 *.jpg
 *.jpeg
 *.png
 *.tif
-!docs/*.jpg
-!docs/*.png
+!docs/*
+!packaging/*

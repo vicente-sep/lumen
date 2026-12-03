@@ -1,54 +1,81 @@
-# Lumen
+<p align="center"><img src="packaging/lumen.png" width="96"></p>
+<h1 align="center">Lumen</h1>
+<p align="center"><b>Editor de fotos profesional, gratis y de código abierto.</b><br>
+Máscaras con IA, revelado RAW y edición no destructiva: una alternativa libre a Lightroom.</p>
 
-Editor de fotos no destructivo con máscaras estilo Lightroom:
+![Lumen](docs/mascaras.png)
 
-- **Sujeto con IA**: un clic sobre el sujeto y Segment Anything (MobileSAM) lo recorta. Clic derecho excluye zonas.
-- **Radial**, **degradado lineal**, **pincel** (con borrador) y **rango de luminancia**.
-- Las capas se combinan (sumar/restar/intersectar) y se pueden **invertir** (p. ej. sujeto → fondo).
-- Ajustes globales y por capa: exposición, contraste, altas luces, sombras, blancos, negros, temperatura, matiz, intensidad, saturación, claridad y nitidez.
-- Procesado en RGB lineal de 32 bits. Abre RAW (CR2/CR3/NEF/ARW/RAF/DNG…) vía LibRaw y exporta JPEG o TIFF de 16 bits.
-- No destructivo: la edición vive en `foto.jpg.lumen.json` y el original nunca se toca.
+## Descargar
 
-![antes / después](docs/tortola_antes_despues.jpg)
+Ve a **[Releases](../../releases/latest)** y descarga el instalador de tu sistema:
 
-## Instalación
+| Sistema | Archivo | Primera vez |
+|---|---|---|
+| Windows | `Lumen-Windows.zip` | Descomprime y abre `Lumen.exe`. Si aparece «Windows protegió su PC»: *Más información → Ejecutar de todas formas*. |
+| macOS (M1–M4) | `Lumen-macOS-AppleSilicon.dmg` | Arrastra Lumen a Aplicaciones. Luego *clic derecho → Abrir* (la app no está firmada por Apple). |
+| Linux | `Lumen-Linux.tar.gz` | Descomprime y ejecuta `Lumen/Lumen`. |
 
-```bash
-git clone https://github.com/<tu-usuario>/lumen.git
-cd lumen
-python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-```
+## Qué hace
 
-La primera máscara de sujeto descarga `mobile_sam.pt` (~40 MB) automáticamente.
+**Máscaras (como Lightroom)**
+- ✨ **Seleccionar sujeto con IA**: un clic y MobileSAM recorta el sujeto en local, sin internet. Clic derecho excluye zonas.
+- 🖌️ **Pincel** con tamaño, difuminado y borrador (`Alt`).
+- ➰ **Lazo** a mano alzada para sumar o restar zonas.
+- ⭕ **Radial** y ▤ **degradado lineal**.
+- Cada máscara se puede invertir o duplicar invertida (sujeto → fondo), combinar y regular con *Cantidad*.
 
-## Uso
+**Revelado**
+- Temperatura, matiz, exposición, contraste, altas luces, sombras, blancos, negros, textura, claridad, neblina, intensidad y saturación.
+- Curva de tonos, mezcla de color HSL (8 colores) y gradación de color (sombras, medios y altas luces).
+- Nitidez, reducción de ruido (luminancia y color), viñeta y grano.
+- Recorte con proporciones fijas, regla de tercios y enderezado.
+- Botón **Auto**, 11 ajustes preestablecidos con vista previa al pasar el ratón, y tus propios presets.
 
-```bash
-lumen gui foto.ARW                 # editor gráfico
-lumen render foto.jpg -o out.jpg   # aplica foto.jpg.lumen.json y exporta
-lumen render foto.jpg -e examples/tortola.lumen.json -o out.tif
-lumen mask foto.jpg -e edicion.json -o mascaras/   # exporta cada máscara como PNG
-```
+**Flujo de trabajo**
+- Abre RAW (CR2, CR3, NEF, ARW, RAF, RW2, ORF, DNG…), JPEG, PNG y TIFF.
+- No destructivo: los cambios se guardan solos en `foto.ext.lumen.json`. El original nunca se toca.
+- Tira de miniaturas de la carpeta, historial con deshacer/rehacer, copiar y pegar ajustes, calificación con estrellas.
+- Vista antes/después a pantalla completa o dividida con un divisor que se arrastra.
+- Exporta a JPEG, TIFF de 16 bits o PNG, una foto o la carpeta entera, con opción de redimensionar.
 
-**En el editor:** `+ Sujeto IA` → clic sobre el ave (clic der = excluir) → mueve los sliders.
-`Duplicar invertida` crea la capa de fondo. `O` muestra u oculta la máscara, `\` alterna antes/después,
-`Ctrl+S` guarda la edición y `Ctrl+E` exporta a resolución completa.
-
-## Estructura
-
-| Archivo | Qué hace |
+| | |
 |---|---|
-| `lumen/imageio.py` | Carga RAW/JPEG a RGB lineal y exporta |
-| `lumen/adjust.py` | Motor de ajustes |
-| `lumen/masks.py` | Máscaras: IA, radial, lineal, pincel y luminancia |
-| `lumen/document.py` | Capas, render y sidecar JSON |
-| `lumen/gui.py` | Interfaz PySide6 |
-| `lumen/cli.py` | Línea de comandos |
+| ![](docs/pincel.png) | ![](docs/lazo.png) |
+| ![](docs/editar.png) | ![](docs/antes_despues.png) |
 
-## Hoja de ruta
+## Atajos
 
-- Pipeline en GPU (wgpu/OpenGL) para sliders en tiempo real con RAW de 40+ MP
-- Perfiles de cámara DCP y corrección de lente (lensfun)
-- Curvas, HSL por color y reducción de ruido
-- Catálogo con miniaturas, ratings y copiar/pegar ajustes
+| Tecla | Acción | Tecla | Acción |
+|---|---|---|---|
+| `E` / `R` / `M` | Editar / Recortar / Máscaras | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / Rehacer |
+| `B` / `L` | Pincel / Lazo | `[` `]` | Tamaño del pincel |
+| `O` | Mostrar u ocultar la máscara | `Alt` o clic derecho | Restar / borrar |
+| `\` | Ver el original | `Y` | Antes/después dividido |
+| `Z` / `F` | Zoom 100% / Ajustar | `Espacio` + arrastrar | Desplazar la vista |
+| `0`–`5` | Estrellas | `←` `→` | Foto anterior / siguiente |
+| `Ctrl+Shift+C` / `V` | Copiar / pegar ajustes | `Ctrl+E` | Exportar |
+
+Doble clic en un slider lo restablece. Con `Alt` presionado el slider se mueve con precisión fina.
+
+## Para desarrolladores
+
+```bash
+git clone https://github.com/<usuario>/lumen.git && cd lumen
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt pytest
+python -m lumen                 # abre la app
+pytest -q                       # tests
+pyinstaller packaging/lumen.spec   # compila la app de escritorio
+```
+
+Para publicar una versión nueva, cambia `version` en `pyproject.toml` y ejecuta `bash publicar.sh`. GitHub Actions compila los instaladores y los publica en Releases.
+
+| Módulo | Contenido |
+|---|---|
+| `lumen/adjust.py` | Motor de revelado en RGB lineal de 32 bits |
+| `lumen/masks.py`, `lumen/ai.py` | Máscaras; IA MobileSAM en ONNX Runtime (el encoder se calcula una vez por foto y cada clic tarda ~20–200 ms) |
+| `lumen/document.py` | Capas, recorte y formato `.lumen.json` |
+| `lumen/ui/` | Interfaz Qt: lienzo animado, paneles, widgets propios |
+| `tools/export_sam_onnx.py` | Regenera los modelos ONNX |
+
+Licencia MIT. Modelo de IA: MobileSAM (Apache-2.0). Tipografía: Inter (OFL).

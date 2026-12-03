@@ -1,4 +1,4 @@
-"""Máscaras estilo Lightroom: sujeto con IA (SAM), radial, lineal y pincel.
+"""Máscaras estilo Lightroom: sujeto con IA (SAM), radial, lineal, pincel, lazo y luminancia.
 
 Cada componente produce un mapa float32 en [0, 1] del tamaño de la imagen.
 Una capa combina componentes con modo 'add' (unión), 'subtract' o 'intersect'.
@@ -65,45 +65,41 @@ def luminance_range(img_linear: np.ndarray, lo: float, hi: float, smooth: float 
     return _smoothstep(lo - smooth, lo, y) * (1 - _smoothstep(hi, hi + smooth, y))
 
 
-class SubjectSegmenter:
-    """Segmentación por clics con Segment Anything (MobileSAM por defecto, ~40 MB)."""
-
-    _cache: dict[str, object] = {}
-
-    def __init__(self, model: str = "mobile_sam.pt"):
-        from ultralytics import SAM
-
-        if model not in self._cache:
-            self._cache[model] = SAM(model)
-        self.model = self._cache[model]
-
-    def segment(self, img_srgb_u8: np.ndarray, pos: list, neg: list | None = None) -> np.ndarray:
-        """pos/neg: listas de [x, y] normalizados. Devuelve máscara binaria float32."""
-        h, w = img_srgb_u8.shape[:2]
-        neg = neg or []
-        pts = [[x * w, y * h] for x, y in pos + neg]
-        labels = [1] * len(pos) + [0] * len(neg)
-        res = self.model(img_srgb_u8[..., ::-1].copy(), points=[pts], labels=[labels], verbose=False)
-        m = res[0].masks.data[0].cpu().numpy().astype(np.float32)
-        if m.shape != (h, w):
-            m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
-        return m
+def lasso(shape, points: list, feather: float = 20.0) -> np.ndarray:
+    """Polígono a mano alzada (coords normalizadas) con borde difuminado."""
+    h, w = shape[:2]
+    m = np.zeros((h, w), np.float32)
+    if len(points) >= 3:
+        pts = np.array([[x * w, y * h] for x, y in points], np.float32)
+        cv2.fillPoly(m, [np.round(pts * 16).astype(np.int32)], 1.0, lineType=cv2.LINE_AA, shift=4)
+    if feather > 0:
+        m = cv2.GaussianBlur(m, (0, 0), sigmaX=max(0.5, feather / 100.0 * 0.03 * max(h, w)))
+    return m
 
 
-def refine_edges(mask: np.ndarray, guide_srgb_u8: np.ndarray, radius: int = 6) -> np.ndarray:
-    """Suaviza el borde siguiendo la imagen (guided filter) para que no se vea 'recortado'."""
-    try:
-        gf = cv2.ximgproc.guidedFilter(guide_srgb_u8, mask.astype(np.float32), radius, 1e-3)
-        return np.clip(gf, 0, 1).astype(np.float32)
-    except AttributeError:
-        return cv2.GaussianBlur(mask, (0, 0), radius / 2)
+def refine_edges(mask: np.ndarray, guide_srgb_u8: np.ndarray, radius: int = 6, eps: float = 1e-3) -> np.ndarray:
+    """Guided filter (He et al.): el borde de la máscara sigue los bordes reales de la foto."""
+    I = cv2.cvtColor(guide_srgb_u8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    p = mask.astype(np.float32)
+    k = (2 * radius + 1, 2 * radius + 1)
+    box = lambda x: cv2.boxFilter(x, -1, k)
+    mI, mp = box(I), box(p)
+    a = (box(I * p) - mI * mp) / (box(I * I) - mI * mI + eps)
+    b = mp - a * mI
+    out = np.clip(box(a) * I + box(b), 0, 1)
+    # el refinado solo actúa en la franja del borde: interior sólido y exterior limpio
+    binary = (p > 0.5).astype(np.uint8)
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (4 * radius + 1, 4 * radius + 1))
+    inner = cv2.erode(binary, ker).astype(np.float32)
+    outer = cv2.dilate(binary, ker).astype(np.float32)
+    return (np.maximum(out, inner) * outer).astype(np.float32)
 
 
 # ---------- capa ----------
 
 @dataclass
 class MaskComponent:
-    kind: str                      # 'subject' | 'radial' | 'linear' | 'brush' | 'luminance'
+    kind: str                      # 'subject' | 'radial' | 'linear' | 'brush' | 'lasso' | 'luminance'
     params: dict = field(default_factory=dict)
     mode: str = "add"              # 'add' | 'subtract' | 'intersect'
     invert: bool = False
@@ -127,6 +123,8 @@ def render_component(c: MaskComponent, img_linear: np.ndarray, cache_dir: Path |
         m = linear(shape, p["x0"], p["y0"], p["x1"], p["y1"])
     elif c.kind == "brush":
         m = brush(shape, p.get("strokes", []))
+    elif c.kind == "lasso":
+        m = lasso(shape, p.get("points", []), p.get("feather", 20))
     elif c.kind == "luminance":
         m = luminance_range(img_linear, p.get("lo", 0.0), p.get("hi", 1.0), p.get("smooth", 0.1))
     elif c.kind == "subject":
@@ -140,20 +138,25 @@ def _subject_mask(c, img_linear, disp, cache_dir):
     import hashlib, json
 
     p = c.params
-    key = hashlib.sha1(json.dumps([p.get("pos"), p.get("neg"), p.get("model", "mobile_sam.pt"),
-                                   img_linear.shape[:2]]).encode()).hexdigest()[:12]
-    path = cache_dir / f"subject_{key}.png" if cache_dir else None
+    if not p.get("pos"):
+        return np.zeros(img_linear.shape[:2], np.float32)
+    key = hashlib.sha1(json.dumps([p.get("pos"), p.get("neg"), "onnx1"]).encode()).hexdigest()[:12]
+    path = Path(cache_dir) / f"subject_{key}.png" if cache_dir else None
     if path and path.exists():
         m = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
     else:
-        m = SubjectSegmenter(p.get("model", "mobile_sam.pt")).segment(disp, p["pos"], p.get("neg"))
+        from .ai import Segmenter
+
+        seg = Segmenter.get()
+        seg.set_image(disp)
+        m = seg.predict(p["pos"], p.get("neg"))
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(path), (m * 255).astype(np.uint8))
     if m.shape != img_linear.shape[:2]:
         m = cv2.resize(m, (img_linear.shape[1], img_linear.shape[0]), interpolation=cv2.INTER_LINEAR)
     if p.get("refine", True):
-        m = refine_edges(m, disp, radius=max(2, int(0.004 * max(m.shape))))
+        m = refine_edges(m, disp, radius=max(2, int(0.003 * max(m.shape))))
     return m
 
 
